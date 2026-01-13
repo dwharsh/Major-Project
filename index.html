@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dictionary Web App</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#0f0c29;
+    background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+    overflow:hidden;
+}
+
+/* Animated glowing orbs */
+body::before, body::after{
+    content:"";
+    position:absolute;
+    width:320px;
+    height:320px;
+    border-radius:50%;
+    filter:blur(120px);
+    opacity:0.6;
+    animation:float 10s infinite alternate;
+}
+
+body::before{
+    background:#00f2ff;
+    top:10%;
+    left:15%;
+}
+
+body::after{
+    background:#ff00d4;
+    bottom:10%;
+    right:15%;
+    animation-delay:4s;
+}
+
+@keyframes float{
+    from{transform:translateY(0);}
+    to{transform:translateY(-60px);}
+}
+
+.app{
+    width:420px;
+    background:rgba(255,255,255,0.12);
+    backdrop-filter:blur(18px);
+    border-radius:22px;
+    padding:32px;
+    box-shadow:
+        0 0 25px rgba(0,255,255,0.35),
+        0 0 50px rgba(255,0,212,0.25);
+    color:#fff;
+    position:relative;
+    z-index:1;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+    letter-spacing:1px;
+    text-shadow:0 0 15px rgba(255,255,255,0.6);
+}
+
+.search-box{
+    display:flex;
+    gap:10px;
+}
+
+input{
+    flex:1;
+    padding:13px 15px;
+    border-radius:14px;
+    border:none;
+    outline:none;
+    font-size:16px;
+    background:rgba(255,255,255,0.9);
+}
+
+button{
+    padding:13px 18px;
+    border-radius:14px;
+    border:none;
+    background:linear-gradient(135deg,#00f2ff,#8e2de2);
+    color:#fff;
+    cursor:pointer;
+    transition:0.3s;
+    box-shadow:0 0 15px rgba(0,242,255,0.8);
+}
+
+button:hover{
+    transform:scale(1.07);
+    box-shadow:0 0 25px rgba(0,242,255,1);
+}
+
+.result{
+    margin-top:25px;
+    animation:fade 0.7s ease;
+}
+
+@keyframes fade{
+    from{opacity:0;transform:translateY(12px);}
+    to{opacity:1;transform:translateY(0);}
+}
+
+.tag{
+    display:inline-block;
+    background:rgba(0,0,0,0.4);
+    padding:4px 12px;
+    border-radius:10px;
+    font-size:13px;
+    margin-bottom:10px;
+}
+
+.result p{
+    margin-bottom:8px;
+    line-height:1.6;
+}
+
+audio{
+    width:100%;
+    margin-top:10px;
+    border-radius:10px;
+}
+
+.error{
+    margin-top:15px;
+    text-align:center;
+    color:#ffb3b3;
+    font-weight:500;
+}
+
+/* Separate watermark area */
+.watermark-box{
+    position:fixed;
+    bottom:15px;
+    left:15px;
+    padding:8px 14px;
+    border-radius:14px;
+    background:rgba(255,255,255,0.12);
+    backdrop-filter:blur(10px);
+    color:rgba(255,255,255,0.6);
+    font-size:12px;
+    box-shadow:0 0 15px rgba(255,255,255,0.3);
+    z-index:2;
+}
+
+@media(max-width:480px){
+    .app{width:90%;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+    <h1>📘 Dictionary</h1>
+
+    <div class="search-box">
+        <input type="text" id="wordInput" placeholder="Search a word">
+        <button onclick="searchWord()">Search</button>
+    </div>
+
+    <div class="result" id="result"></div>
+    <div class="error" id="error"></div>
+</div>
+
+<!-- Watermark Area -->
+<div class="watermark-box">
+    © By Harsh Dewangan
+</div>
+
+<script>
+const input=document.getElementById("wordInput");
+
+input.addEventListener("keypress",e=>{
+    if(e.key==="Enter") searchWord();
+});
+
+function searchWord(){
+    const word=input.value.trim();
+    const result=document.getElementById("result");
+    const error=document.getElementById("error");
+
+    result.innerHTML="";
+    error.innerHTML="";
+
+    if(word===""){
+        alert("Please enter a word!");
+        return;
+    }
+
+    fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`)
+    .then(res=>{
+        if(!res.ok) throw new Error();
+        return res.json();
+    })
+    .then(data=>{
+        const meaning=data[0].meanings[0];
+        const def=meaning.definitions[0];
+        const example=def.example||"Example not available";
+        const phonetic=data[0].phonetic||"Not available";
+
+        let audio="";
+        if(data[0].phonetics.length>0){
+            audio=data[0].phonetics.find(p=>p.audio)?.audio||"";
+        }
+
+        result.innerHTML=`
+            <span class="tag">${meaning.partOfSpeech}</span>
+            <p><strong>Meaning:</strong> ${def.definition}</p>
+            <p><strong>Example:</strong> ${example}</p>
+            <p><strong>Phonetic:</strong> ${phonetic}</p>
+        `;
+
+        if(audio){
+            result.innerHTML+=`
+                <p><strong>Pronunciation:</strong></p>
+                <audio controls>
+                    <source src="${audio}" type="audio/mpeg">
+                </audio>
+            `;
+        }
+    })
+    .catch(()=>{
+        error.textContent="Word not found. Please try another word.";
+    });
+}
+</script>
+
+</body>
+</html>
